@@ -72,7 +72,10 @@ defmodule Locksmith.Key do
 
   # --- Private ---
 
-  # Constant-time string comparison to prevent timing attacks.
+  # Constant-time comparison to prevent timing attacks.
+  # The length check on line 1 is safe because both inputs are always
+  # hex-encoded SHA-256 hashes (64 chars). The XOR accumulation on
+  # equal-length inputs runs in constant time with no early exit.
   defp constant_time_compare(a, b) when byte_size(a) != byte_size(b), do: false
 
   defp constant_time_compare(a, b) do

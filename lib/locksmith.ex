@@ -104,7 +104,8 @@ defmodule Locksmith do
   - `{:ok, [KeyVerified.t()]}` on success
   - `{:error, :invalid_key}` on mismatch
   """
-  @spec verify(String.t(), String.t()) :: {:ok, [Events.KeyVerified.t()]} | {:error, :invalid_key}
+  @spec verify(String.t(), String.t()) ::
+          {:ok, [Events.KeyVerified.t()]} | {:error, :invalid_key, [Events.KeyRejected.t()]}
   def verify(display_key, stored_hash) do
     case Key.verify(display_key, stored_hash) do
       true ->
@@ -116,7 +117,13 @@ defmodule Locksmith do
         {:ok, [event]}
 
       false ->
-        {:error, :invalid_key}
+        rejected_event = %Events.KeyRejected{
+          attempted_hash: Key.hash(display_key),
+          reason: :invalid_key,
+          timestamp: DateTime.utc_now()
+        }
+
+        {:error, :invalid_key, [rejected_event]}
     end
   end
 end

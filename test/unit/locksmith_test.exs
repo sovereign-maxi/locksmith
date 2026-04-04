@@ -73,7 +73,8 @@ defmodule LocksmithTest do
     test "fails with wrong key" do
       {:ok, _events, key_data} = Locksmith.generate(:keyphrase)
 
-      assert {:error, :invalid_key} = Locksmith.verify("WRONG-KEY-HERE", key_data.key_hash)
+      assert {:error, :invalid_key, [%Locksmith.Events.KeyRejected{}]} =
+               Locksmith.verify("WRONG-KEY-HERE", key_data.key_hash)
     end
 
     test "case insensitive" do
