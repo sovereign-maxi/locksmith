@@ -2,12 +2,13 @@ defmodule Locksmith do
   @moduledoc """
   Stateless authentication library for Tor hidden services.
 
-  Mullvad-style keyauth: generate a random key, display it once to the user,
-  store only the hash. User returns by pasting their key. No callbacks, no
-  HTTPS required, no wallet interaction.
+  No-account-required keyauth: generate a random key, display it
+  once to the user, store only the derived tag. The user returns
+  by pasting their key. No email, password, or recovery flow; the
+  key IS the account.
 
-  Pure functions — no GenServers, no ETS, no persistence. The parent
-  application manages all state and I/O.
+  Pure functions only: no GenServers, no ETS, no persistence. The
+  parent application owns all state and I/O.
 
   ## Modules
 
@@ -22,7 +23,7 @@ defmodule Locksmith do
       # Generate a new keyphrase for a user
       {:ok, events, key_data} = Locksmith.generate(:keyphrase, words: 6)
       # key_data.display_key => "AMBER-FROST-DELTA-NINE-WOLF-APEX"
-      # key_data.key_hash    => "a1b2c3..." (SHA-256, store this)
+      # key_data.key_hash    => "a1b2c3..." (Argon2id tag, store this)
 
       # User returns with their key
       {:ok, events} = Locksmith.verify("AMBER-FROST-DELTA-NINE-WOLF-APEX", stored_hash)
@@ -39,13 +40,13 @@ defmodule Locksmith do
 
   ## Options
 
-  - `:words` — number of words for keyphrase (default: 6)
-  - `:bytes` — number of bytes for hex key (default: 16)
-  - `:separator` — word separator for keyphrase (default: "-")
+  * `:words`: number of words for keyphrase (default: 6)
+  * `:bytes`: number of bytes for hex key (default: 16)
+  * `:separator`: word separator for keyphrase (default: "-")
 
   ## Returns
 
-  - `{:ok, [KeyGenerated.t()], key_data}` where `key_data` contains
+  * `{:ok, [KeyGenerated.t()], key_data}` where `key_data` contains
     `:display_key` (show to user once) and `:key_hash` (store server-side)
   """
   @spec generate(:keyphrase | :hex, keyword()) :: {:ok, [Events.KeyGenerated.t()], map()}

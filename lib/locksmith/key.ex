@@ -42,7 +42,7 @@ defmodule Locksmith.Key do
   # 3 passes over 64 MiB at single-thread parallelism. ~250 ms on
   # commodity x86. Memory-hardness gates GPU/ASIC attacks; time
   # cost is the per-attempt bound. Tunable upward if hardware
-  # cheapens but DO NOT lower — it sets the brute-force floor.
+  # cheapens; do not lower, it sets the brute-force floor.
   @argon2_opts [
     t_cost: 3,
     m_cost: 16,
@@ -57,11 +57,11 @@ defmodule Locksmith.Key do
 
   ## Parameters
 
-  - `bytes` — number of random bytes (default: 16, produces 32 hex chars)
+  * `bytes`: number of random bytes (default: 16, produces 32 hex chars)
 
   ## Returns
 
-  - Lowercase hex string
+  Lowercase hex string.
   """
   @spec generate_hex(pos_integer()) :: String.t()
   def generate_hex(bytes \\ 16) do
@@ -81,8 +81,8 @@ defmodule Locksmith.Key do
   """
   @spec hash(String.t()) :: String.t()
   def hash(key) do
-    # `format: :raw_hash` returns the hash as a hex string already —
-    # no further encoding required. Force lowercase for shape
+    # `format: :raw_hash` returns the hash as a hex string already;
+    # no further encoding is required. Force lowercase for shape
     # parity with the prior SHA-256 hex output.
     key
     |> normalize()
@@ -122,9 +122,9 @@ defmodule Locksmith.Key do
   # --- Private ---
 
   # Constant-time comparison to prevent timing attacks.
-  # The length check on line 1 is safe because both inputs are always
-  # hex-encoded SHA-256 hashes (64 chars). The XOR accumulation on
-  # equal-length inputs runs in constant time with no early exit.
+  # The length check is safe because both inputs are always
+  # hex-encoded 32-byte Argon2id tags (64 chars). The XOR accumulation
+  # on equal-length inputs runs in constant time with no early exit.
   defp constant_time_compare(a, b) when byte_size(a) != byte_size(b), do: false
 
   defp constant_time_compare(a, b) do

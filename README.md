@@ -1,6 +1,6 @@
 # Locksmith
 
-Stateless authentication library for Tor hidden services: Mullvad-style keyauth with memorable keyphrases, SHA-256 hashing, and constant-time verification.
+Stateless authentication library for Tor hidden services. The key IS the account: a memorable keyphrase (or hex blob) generated on signup, hashed once with Argon2id, and verified in constant time. No email, password, or recovery flow.
 
 ## Installation
 
@@ -42,7 +42,7 @@ end
 
 | Module | Purpose |
 |--------|---------|
-| `Locksmith.Key` | Key generation (hex), SHA-256 hashing, constant-time verification |
+| `Locksmith.Key` | Key generation (hex), Argon2id key-tag derivation, constant-time verification |
 | `Locksmith.Keyphrase` | Word-based key generation from a curated 256-word list |
 | `Locksmith.Events` | Auth domain event structs |
 
@@ -54,7 +54,7 @@ end
 # Generate a 6-word keyphrase (48 bits entropy)
 {:ok, [event], key_data} = Locksmith.generate(:keyphrase)
 # key_data.display_key => "IRON-CAGE-BOLD-DUCK-FIRE-HELM"
-# key_data.key_hash    => "a1b2c3..." (SHA-256 — store this server-side)
+# key_data.key_hash    => "a1b2c3..." (64-hex Argon2id tag; store this server-side)
 
 # Show display_key to user ONCE. Never store it.
 
@@ -102,7 +102,7 @@ alias Locksmith.Key
 
 # Hash a key
 hash = Key.hash("MY-SECRET-KEY")
-# => "a1b2c3..." (64-char lowercase hex SHA-256)
+# => "a1b2c3..." (64-char lowercase hex; 32-byte Argon2id tag)
 
 # Verify (constant-time comparison)
 Key.verify("MY-SECRET-KEY", hash)   # => true
@@ -131,20 +131,21 @@ Key.normalize("  hello world  ")    # => "HELLO WORLD"
 
 ## Security
 
-- Keys are normalized (trimmed + uppercased) before hashing for consistent matching.
-- SHA-256 is used for key hashing — the raw key is never stored server-side.
-- Constant-time comparison prevents timing attacks on verification.
-- Rate limiting should be implemented by the parent application.
+* Keys are normalized (trimmed + uppercased) before hashing so cosmetic typing differences resolve to the same tag.
+* Hashes are derived via Argon2id with a versioned application salt (`m_cost: 16` = 64 MiB, `t_cost: 3`, single-threaded, ~250 ms per verification on commodity x86). The raw key is never stored server-side.
+* Memory-hard derivation gates GPU/ASIC brute force; even with a stolen hash table, a 6-word keyphrase costs on the order of millions of years per account at the configured cost factor.
+* Verification uses constant-time XOR accumulation to defend against timing attacks.
+* Rate limiting is the responsibility of the parent application.
 
 ## Architecture
 
-Locksmith is **stateless** — apps manage their own:
+Locksmith is stateless. The parent app owns:
 
-- GenServers for session management
-- Persistence (ETS, DETS, JSONL)
-- PubSub broadcasts for auth events
-- Rate limiting and brute-force protection
-- ID generation and timestamping
+* GenServers for session management
+* Persistence (ETS, DETS, CubDB, JSONL)
+* PubSub broadcasts for auth events
+* Rate limiting and brute-force protection
+* ID generation and timestamping
 
 Example app integration:
 
@@ -200,7 +201,8 @@ mix credo --strict
 
 ## Dependencies
 
-None — only Erlang's `:crypto` module (included in OTP).
+* `argon2_elixir` for the Argon2id key derivation
+* Erlang's `:crypto` module (included in OTP) for `strong_rand_bytes`
 
 ## License
 

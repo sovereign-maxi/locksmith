@@ -29,7 +29,7 @@ defmodule Locksmith.KeyTest do
   # --- hash/1 ---
 
   describe "hash/1" do
-    test "returns a 64-character hex string (SHA-256)" do
+    test "returns a 64-character hex string (32-byte Argon2id tag)" do
       hash = Key.hash("test-key")
       assert String.length(hash) == 64
       assert String.match?(hash, ~r/^[0-9a-f]+$/)
@@ -43,12 +43,12 @@ defmodule Locksmith.KeyTest do
       assert Key.hash("KEY-A") != Key.hash("KEY-B")
     end
 
-    test "normalizes before hashing — case insensitive" do
+    test "normalizes before hashing: case insensitive" do
       assert Key.hash("amber-frost") == Key.hash("AMBER-FROST")
       assert Key.hash("Amber-Frost") == Key.hash("amber-frost")
     end
 
-    test "normalizes before hashing — trims whitespace" do
+    test "normalizes before hashing: trims whitespace" do
       assert Key.hash("  MY-KEY  ") == Key.hash("MY-KEY")
     end
   end

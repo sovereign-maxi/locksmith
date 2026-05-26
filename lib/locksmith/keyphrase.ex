@@ -3,8 +3,8 @@ defmodule Locksmith.Keyphrase do
   Word-based key generation for memorable authentication keys.
 
   Uses a curated 256-word list (8 bits of entropy per word). A 6-word
-  keyphrase provides 48 bits of entropy — sufficient for authentication
-  keys that are rate-limited server-side.
+  keyphrase provides 48 bits of entropy, sufficient for authentication
+  keys whose verification cost is gated by Argon2id (see `Locksmith.Key`).
 
   ## Entropy
 
@@ -57,12 +57,12 @@ defmodule Locksmith.Keyphrase do
 
   ## Parameters
 
-  - `word_count` — number of words (default: 6)
-  - `separator` — word separator (default: "-")
+  * `word_count`: number of words (default: 6)
+  * `separator`: word separator (default: "-")
 
   ## Returns
 
-  - Uppercase keyphrase string (e.g. "AMBER-FROST-DELTA-NINE-WOLF-APEX")
+  Uppercase keyphrase string (e.g. `"AMBER-FROST-DELTA-NINE-WOLF-APEX"`).
   """
   @spec generate(pos_integer(), String.t()) :: String.t()
   def generate(word_count \\ 6, separator \\ "-") do
