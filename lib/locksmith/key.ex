@@ -19,7 +19,7 @@ defmodule Locksmith.Key do
 
   Argon2id pulls that ceiling down by roughly six orders of
   magnitude. With the parameters below, each candidate costs about
-  250 ms of single-core CPU plus 64 MiB of memory. Brute-forcing
+  500 ms of single-core CPU plus 128 MiB of memory. Brute-forcing
   one 6-word account is then on the order of millions of years on
   commodity hardware, and custom ASIC pipelines are gated by the
   memory-hardness.
@@ -39,13 +39,13 @@ defmodule Locksmith.Key do
   # than colliding with prior-version accounts.
   @argon2_salt "locksmith.key.v1"
 
-  # 3 passes over 64 MiB at single-thread parallelism. ~250 ms on
+  # 4 passes over 128 MiB at single-thread parallelism. ~500 ms on
   # commodity x86. Memory-hardness gates GPU/ASIC attacks; time
   # cost is the per-attempt bound. Tunable upward if hardware
   # cheapens; do not lower, it sets the brute-force floor.
   @argon2_opts [
-    t_cost: 3,
-    m_cost: 16,
+    t_cost: 4,
+    m_cost: 17,
     parallelism: 1,
     hashlen: 32,
     format: :raw_hash,
