@@ -39,11 +39,18 @@ defmodule Locksmith.Key do
   # than colliding with prior-version accounts.
   @argon2_salt "locksmith.key.v1"
 
-  # 4 passes over 128 MiB at single-thread parallelism. ~500 ms on
-  # commodity x86. Memory-hardness gates GPU/ASIC attacks; time
-  # cost is the per-attempt bound. Tunable upward if hardware
-  # cheapens; do not lower, it sets the brute-force floor.
-  @argon2_opts [
+  # Production: 4 passes over 128 MiB at single-thread parallelism,
+  # ~500 ms on commodity x86. Memory-hardness gates GPU/ASIC
+  # attacks; time cost is the per-attempt bound. Tunable upward
+  # if hardware cheapens; do not lower for production, it sets
+  # the brute-force floor.
+  #
+  # Test envs can override via `config :locksmith, argon2_opts:
+  # [t_cost: 1, m_cost: 12, ...]` to keep suite times sane —
+  # tests don't need brute-force resistance, they need
+  # deterministic-ish output and speed. The shape of the keyword
+  # list is identical; only the cost factors change.
+  @default_argon2_opts [
     t_cost: 4,
     m_cost: 17,
     parallelism: 1,
@@ -86,8 +93,12 @@ defmodule Locksmith.Key do
     # parity with the prior SHA-256 hex output.
     key
     |> normalize()
-    |> Argon2.Base.hash_password(@argon2_salt, @argon2_opts)
+    |> Argon2.Base.hash_password(@argon2_salt, argon2_opts())
     |> String.downcase()
+  end
+
+  defp argon2_opts do
+    Application.get_env(:locksmith, :argon2_opts, @default_argon2_opts)
   end
 
   @doc """
