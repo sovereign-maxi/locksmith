@@ -96,7 +96,26 @@ defmodule Locksmith.KeyTest do
     end
 
     test "combined" do
-      assert Key.normalize("  hello world  ") == "HELLO WORLD"
+      # Interior whitespace collapses to a canonical hyphen so
+      # "amber frost", "amber-frost", and "amber  frost" all
+      # produce the same hash. Users who paste variants no longer
+      # derive different accounts.
+      assert Key.normalize("  hello world  ") == "HELLO-WORLD"
+    end
+
+    test "folds space and hyphen and underscore variants to a canonical hyphen" do
+      canonical = Key.normalize("amber-frost")
+      assert Key.normalize("amber frost") == canonical
+      assert Key.normalize("amber  frost") == canonical
+      assert Key.normalize("amber\tfrost") == canonical
+      assert Key.normalize("amber_frost") == canonical
+      assert Key.normalize("amber - frost") == canonical
+      assert Key.normalize("amber---frost") == canonical
+    end
+
+    test "trims leading/trailing separators" do
+      assert Key.normalize("---amber-frost---") == "AMBER-FROST"
+      assert Key.normalize("- amber-frost -") == "AMBER-FROST"
     end
   end
 end

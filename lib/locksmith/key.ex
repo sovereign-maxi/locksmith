@@ -120,14 +120,31 @@ defmodule Locksmith.Key do
   @doc """
   Normalizes a key for consistent hashing.
 
-  Trims whitespace and converts to uppercase so that "amber-frost"
-  and "AMBER-FROST" and " Amber-Frost " all produce the same hash.
+  Folds all whitespace and hyphens to a canonical hyphen, collapses
+  runs, trims leading/trailing separators, and uppercases. Ensures
+  every visually-equivalent variant of a keyphrase produces the
+  same hash:
+
+    * "amber-frost"           → `"AMBER-FROST"`
+    * "AMBER-FROST"           → `"AMBER-FROST"`
+    * " Amber-Frost "         → `"AMBER-FROST"`
+    * "amber frost"           → `"AMBER-FROST"`
+    * "amber  frost"          → `"AMBER-FROST"`
+    * "amber\\tfrost"          → `"AMBER-FROST"`
+    * "amber - frost"         → `"AMBER-FROST"`
+
+  Pre-fix normalization only trimmed + uppercased, so a user pasting
+  "amber frost" derived a different account than the canonical
+  "amber-frost" — they thought their funds were lost (recoverable
+  once the original spacing was recalled).
   """
   @spec normalize(String.t()) :: String.t()
   def normalize(key) do
     key
     |> String.trim()
     |> String.upcase()
+    |> String.replace(~r/[\s\-_]+/u, "-")
+    |> String.trim("-")
   end
 
   # --- Private ---
