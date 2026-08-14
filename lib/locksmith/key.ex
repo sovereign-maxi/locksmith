@@ -114,8 +114,18 @@ defmodule Locksmith.Key do
   @spec verify(String.t(), String.t()) :: boolean()
   def verify(key, stored_hash) do
     computed = hash(key)
-    constant_time_compare(computed, stored_hash)
+    equal?(computed, stored_hash)
   end
+
+  @doc """
+  Constant-time comparison of two derived tags.
+
+  Public so a caller that already holds a computed tag can compare
+  without paying for a second Argon2id pass (e.g. building a
+  rejection event from a failed `verify/2`).
+  """
+  @spec equal?(String.t(), String.t()) :: boolean()
+  def equal?(a, b), do: constant_time_compare(a, b)
 
   @doc """
   Normalizes a key for consistent hashing.
@@ -125,17 +135,17 @@ defmodule Locksmith.Key do
   every visually-equivalent variant of a keyphrase produces the
   same hash:
 
-    * "amber-frost"           → `"AMBER-FROST"`
-    * "AMBER-FROST"           → `"AMBER-FROST"`
-    * " Amber-Frost "         → `"AMBER-FROST"`
-    * "amber frost"           → `"AMBER-FROST"`
-    * "amber  frost"          → `"AMBER-FROST"`
-    * "amber\\tfrost"          → `"AMBER-FROST"`
-    * "amber - frost"         → `"AMBER-FROST"`
+    * "arch-beam"           → `"ARCH-BEAM"`
+    * "ARCH-BEAM"           → `"ARCH-BEAM"`
+    * " Arch-Beam "         → `"ARCH-BEAM"`
+    * "arch beam"           → `"ARCH-BEAM"`
+    * "arch  beam"          → `"ARCH-BEAM"`
+    * "arch\\tbeam"          → `"ARCH-BEAM"`
+    * "arch - beam"         → `"ARCH-BEAM"`
 
   Pre-fix normalization only trimmed + uppercased, so a user pasting
-  "amber frost" derived a different account than the canonical
-  "amber-frost" — they thought their funds were lost (recoverable
+  "arch beam" derived a different account than the canonical
+  "arch-beam" — they thought their funds were lost (recoverable
   once the original spacing was recalled).
   """
   @spec normalize(String.t()) :: String.t()

@@ -1,6 +1,10 @@
 # Locksmith
 
-Stateless authentication library for Tor hidden services. The key IS the account: a memorable keyphrase (or hex blob) generated on signup, hashed once with Argon2id, and verified in constant time. No email, password, or recovery flow.
+Stateless authentication library.
+
+The key IS the account: a memorable keyphrase (or hex blob) generated on signup, hashed once with Argon2id, and verified in constant time. No email, password, or recovery flow.
+
+Source: [github.com/sovereign-maxi/locksmith](https://github.com/sovereign-maxi/locksmith)
 
 ## Installation
 
@@ -206,4 +210,4 @@ mix credo --strict
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).

@@ -62,7 +62,7 @@ defmodule Locksmith.Keyphrase do
 
   ## Returns
 
-  Uppercase keyphrase string (e.g. `"AMBER-FROST-DELTA-NINE-WOLF-APEX"`).
+  Uppercase keyphrase string (e.g. `"ARCH-BEAM-BOLT-COIN-DARK-EPIC"`).
   """
   @spec generate(pos_integer(), String.t()) :: String.t()
   def generate(word_count \\ 6, separator \\ "-") do

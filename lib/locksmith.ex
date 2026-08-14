@@ -22,11 +22,11 @@ defmodule Locksmith do
 
       # Generate a new keyphrase for a user
       {:ok, events, key_data} = Locksmith.generate(:keyphrase, words: 6)
-      # key_data.display_key => "AMBER-FROST-DELTA-NINE-WOLF-APEX"
+      # key_data.display_key => "ARCH-BEAM-BOLT-COIN-DARK-EPIC"
       # key_data.key_hash    => "a1b2c3..." (Argon2id tag, store this)
 
       # User returns with their key
-      {:ok, events} = Locksmith.verify("AMBER-FROST-DELTA-NINE-WOLF-APEX", stored_hash)
+      {:ok, events} = Locksmith.verify("ARCH-BEAM-BOLT-COIN-DARK-EPIC", stored_hash)
 
       # Or use raw hex keys
       {:ok, events, key_data} = Locksmith.generate(:hex, bytes: 16)
@@ -108,23 +108,23 @@ defmodule Locksmith do
   @spec verify(String.t(), String.t()) ::
           {:ok, [Events.KeyVerified.t()]} | {:error, :invalid_key, [Events.KeyRejected.t()]}
   def verify(display_key, stored_hash) do
-    case Key.verify(display_key, stored_hash) do
-      true ->
-        event = %Events.KeyVerified{
-          key_hash: stored_hash,
-          timestamp: DateTime.utc_now()
-        }
+    computed = Key.hash(display_key)
 
-        {:ok, [event]}
+    if Key.equal?(computed, stored_hash) do
+      event = %Events.KeyVerified{
+        key_hash: stored_hash,
+        timestamp: DateTime.utc_now()
+      }
 
-      false ->
-        rejected_event = %Events.KeyRejected{
-          attempted_hash: Key.hash(display_key),
-          reason: :invalid_key,
-          timestamp: DateTime.utc_now()
-        }
+      {:ok, [event]}
+    else
+      rejected_event = %Events.KeyRejected{
+        attempted_hash: computed,
+        reason: :invalid_key,
+        timestamp: DateTime.utc_now()
+      }
 
-        {:error, :invalid_key, [rejected_event]}
+      {:error, :invalid_key, [rejected_event]}
     end
   end
 end
